@@ -1,5 +1,10 @@
 # Audiobookshelf web client
 
+> This is a fork of [audiobookshelf/audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react). The `subtitles` branch starts at v1.1.0 and adds:
+>
+> - **Subtitles that follow the audiobook**, in one or two languages: all lines in the full player, one line on the small player, or a separate window (Alt + P). See [docs/subtitles.md](docs/subtitles.md).
+> - **A small Windows program** that shows the player in its own window and keeps the subtitle window on top. See [windows-app](windows-app/README.md).
+
 The web client for [Audiobookshelf](https://github.com/advplyr/audiobookshelf), built with Next.js.
 
 The client ships with the server: the Docker image, Debian package and Windows installer include the latest tested client release.

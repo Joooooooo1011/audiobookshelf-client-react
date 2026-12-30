@@ -1,3 +1,4 @@
+import SubtitlePlayer from '@/components/player/SubtitlePlayer'
 import { AppNavigationProvider } from '@/contexts/AppNavigationContext'
 import { CardSizeProvider } from '@/contexts/CardSizeContext'
 import { ChromecastProvider } from '@/contexts/ChromecastContext'
@@ -9,6 +10,7 @@ import { SocketProvider } from '@/contexts/SocketContext'
 import { TasksProvider } from '@/contexts/TasksContext'
 import { UserProvider } from '@/contexts/UserContext'
 import { getAccessToken, getCurrentUser, getData, getLibraries } from '@/lib/api'
+import { getBasePath } from '@/lib/basePath'
 import { getCoverSize } from '@/lib/coverSizeSettings'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -39,6 +41,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
                   <LibrariesProvider initialLibraries={librariesResponse.libraries}>
                     <MediaProvider>
                       <EreaderProvider>{children}</EreaderProvider>
+                      <SubtitlePlayer basePath={getBasePath()} />
                     </MediaProvider>
                   </LibrariesProvider>
                 </AppNavigationProvider>

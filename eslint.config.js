@@ -19,7 +19,9 @@ module.exports = [
       '.eslintcache',
       'eslint.config.js',
       'next-env.d.ts',
-      'public/vendor/'
+      'public/vendor/',
+      'public/subtitles/',
+      'windows-app/'
     ]
   },
   {

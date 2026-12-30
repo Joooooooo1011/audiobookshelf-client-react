@@ -51,3 +51,6 @@ express-server
 
 # Generated from node-unrar-js (scripts/sync-unrar-wasm.mjs)
 /public/vendor/unrar
+
+# Subtitle files belong to your own books
+/public/subtitles/*.subs
