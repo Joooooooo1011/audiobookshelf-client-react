@@ -31,7 +31,3 @@ A file is JSON in UTF-8:
 - `cues`: start and end in seconds, the text, and the number of its translation in `zh`. Sorted by start time.
 - `zh`: the translations, counted from 0. Use an empty text for lines without one. Lines next to each other can share one translation.
 - `duration` (optional): length of the audiobook in seconds. If it differs from the real length by 5 seconds or more, no subtitles are shown.
-
-## Known problem
-
-The chapter row in the separate window often shows "Unavailable", or the wrong chapter number. The book row below it is right.

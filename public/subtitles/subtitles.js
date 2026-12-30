@@ -12,7 +12,6 @@
   const prefs = Object.assign({ mode: 'both', size: 1, open: true, list: false }, readPrefs())
   for (const old of ['pos', 'listW', 'listH']) delete prefs[old] // from when the bar could be moved
   const cache = new Map()
-  const chapterCache = new Map()
   let data = null
   let itemId = null
   let current = -2
@@ -40,6 +39,7 @@
   let seeking = ''
   let seekChapter = null
   let chapterTimeline = []
+  let chapterList = null // the player's own list that chapterTimeline was made from
   let lastVolume = 1
   let volumeRevision = 0
   let playbackToggleToken = 0
@@ -99,32 +99,6 @@
       )
     }
     return cache.get(id)
-  }
-
-  function loadChapters(id) {
-    if (!chapterCache.has(id)) {
-      chapterCache.set(
-        id,
-        fetch(`${base}/api/items/${id}`, { credentials: 'same-origin' })
-          .then((r) => {
-            if (!r.ok) throw new Error(`HTTP ${r.status}`)
-            return r.json()
-          })
-          .then((item) => {
-            const chapters = item && item.media && item.media.chapters
-            if (!Array.isArray(chapters)) throw new Error('Item response did not include chapter metadata')
-            return chapters
-              .filter((chapter) => Number.isFinite(chapter.start) && Number.isFinite(chapter.end) && chapter.end > chapter.start)
-              .map((chapter) => ({ start: chapter.start, end: chapter.end, title: chapter.title || '' }))
-              .sort((a, b) => a.start - b.start)
-          })
-          .catch((e) => {
-            chapterCache.delete(id)
-            throw e
-          })
-      )
-    }
-    return chapterCache.get(id)
   }
 
   function el(tag, cls, text) {
@@ -784,36 +758,30 @@
     return chapters.find((chapter) => t >= chapter.start && t < chapter.end) || chapters.find((chapter) => t === chapter.end) || null
   }
 
-  function readPlayerChapters(t, duration) {
-    const slider = document.querySelector('.player-track-slider-block [role="slider"]')
-    if (!slider || !Number.isFinite(duration) || duration <= 0) return []
-    const ticks = slider.parentElement && slider.parentElement.nextElementSibling
-    const starts = ticks
-      ? [...ticks.children]
-          .map((marker) => Number.parseFloat(marker.style.left))
-          .filter((percent) => Number.isFinite(percent) && percent >= 0 && percent < 100)
-          .map((percent) => (percent / 100) * duration)
-      : []
-    if (starts.length) {
-      const sorted = [...new Set([0, ...starts].map((start) => Math.round(start * 100) / 100))].sort((a, b) => a - b)
-      return sorted
-        .map((start, index) => ({ start, end: sorted[index + 1] || duration, title: '' }))
-        .filter((chapter) => chapter.end > chapter.start)
+  // The chapters of the book in the player, or null while the player does not have them yet.
+  function readPlayerChapters(duration) {
+    const bar = document.querySelector('.player-track-slider-block')
+    if (!bar || !duration) return (chapterList = null)
+    // The list with titles is a property of the progress bar's React component.
+    const key = Object.keys(bar).find((k) => k.startsWith('__reactFiber$'))
+    for (let node = key && bar[key], up = 0; node && up < 4; node = node.return, up++) {
+      for (const n of [node, node.alternate]) {
+        const props = n && n.memoizedProps
+        // Right after a change of books React can still hold the previous one, which has another length.
+        if (!props || !Array.isArray(props.chapters) || !(Math.abs(props.duration - duration) < 5)) continue
+        if (props.chapters === chapterList) return chapterTimeline
+        chapterList = props.chapters
+        return chapterList
+          .filter((c) => Number.isFinite(c.start) && Number.isFinite(c.end) && c.end > c.start)
+          .map((c) => ({ start: c.start, end: c.end, title: c.title || '' }))
+          .sort((a, b) => a.start - b.start)
+      }
     }
-
-    try {
-      const settings = JSON.parse(localStorage.getItem('absPlayerSettings') || '{}')
-      if (!settings.useChapterTrack) return []
-    } catch (e) {
-      console.error('Failed to read the website chapter progress setting', e)
-      return []
-    }
-    const elapsed = Number(slider.getAttribute('aria-valuenow'))
-    const length = Number(slider.getAttribute('aria-valuemax'))
-    if (!Number.isFinite(elapsed) || !Number.isFinite(length) || length <= 0) return []
-    const start = Math.max(0, t - elapsed)
-    const label = document.querySelector('.player-track-chapter-label')
-    return [{ start, end: start + length, title: label ? label.textContent.trim() : '' }]
+    // Otherwise the marks under the bar show where chapters start. Only the title of the current one is on the page.
+    chapterList = null
+    const starts = [...bar.querySelectorAll(':scope > [role="slider"] + div > *')].map((mark) => (Number.parseFloat(mark.style.left) / 100) * duration).filter((s) => s >= 0 && s < duration)
+    if (!starts.length) return null
+    return [...new Set([0, ...starts])].sort((a, b) => a - b).map((start, i, all) => ({ start, end: all[i + 1] || duration, title: '' }))
   }
 
   function formatTime(s) {
@@ -1560,20 +1528,17 @@
     attr(ui.volumeMute.firstChild.firstChild, 'd', volume > 0 ? ICONS.sound : ICONS.muted)
     hint(ui.volumeMute, volume > 0 ? 'Mute' : 'Unmute')
     attr(ui.volumeSeek, 'title', `Volume ${volume}%`)
-    chapterTimeline = data.chapters && data.chapters.length ? data.chapters : readPlayerChapters(t, duration)
-    if (chapterTimeline.length && !chapterAt(t)) {
-      const currentChapters = readPlayerChapters(t, duration)
-      if (currentChapters.length) chapterTimeline = currentChapters
-    }
+    const chapters = readPlayerChapters(duration)
+    chapterTimeline = chapters || []
     const chapter = chapterAt(t)
     ui.chapterSeek.disabled = !chapter
     if (seeking !== 'chapter') {
       ui.chapterSeek.value = String(chapter ? Math.round(clamp((t - chapter.start) / (chapter.end - chapter.start), 0, 1) * Number(ui.chapterSeek.max)) : 0)
     }
     setRangeProgress(ui.chapterSeek)
-    if (chapter && !chapter.title) {
-      const currentLabel = document.querySelector('.player-track-chapter-label')
-      if (currentLabel) chapter.title = currentLabel.textContent.trim()
+    if (chapter && !chapter.title && !chapterList) {
+      const name = document.querySelector('.player-track-chapter-label [title]')
+      if (name) chapter.title = name.title
     }
     const chapterNumber = chapter ? chapterTimeline.indexOf(chapter) + 1 : 0
     txt(ui.chapterLabel, (chapter && chapter.title) || 'Chapter')
@@ -1583,9 +1548,7 @@
       const chapterDuration = chapter.end - chapter.start
       const chapterElapsed = clamp(t - chapter.start, 0, chapterDuration)
       setTime(ui.chapterTime, formatTime(chapterElapsed), `${Math.round((chapterElapsed / chapterDuration) * 100)}%`, `-${formatTime(Math.max(0, chapter.end - t))}`)
-    } else setTime(ui.chapterTime, '', '', data.chapterError ? 'Unavailable' : data.chapters && !data.chapters.length ? 'No chapters' : '--:--')
-    if (data.chapterError) attr(ui.chapterSeek, 'title', `Chapter progress unavailable: ${data.chapterError}`)
-    else ui.chapterSeek.removeAttribute('title')
+    } else setTime(ui.chapterTime, '', '', chapters && !chapters.length ? 'No chapters' : '--:--')
     if (!prefs.open) return show('', '', shownAt, true)
     if (showsList()) fillList()
     const i = find(t)
@@ -1660,17 +1623,6 @@
       if (n < 8) setTimeout(() => itemId === id && !data && (itemId = null), 2000 * 2 ** n)
       return
     }
-    if (d) {
-      try {
-        d.chapters = await loadChapters(id)
-        delete d.chapterError
-      } catch (e) {
-        d.chapters = []
-        d.chapterError = e.message
-        console.error('Failed to load chapter metadata for subtitle progress', e)
-      }
-    }
-    if (itemId !== id) return
     failed.delete(id)
     data = d
     // Get the list ready before the player is opened: a long book has 20,000 lines.
