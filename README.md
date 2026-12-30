@@ -1,9 +1,55 @@
-# Audiobookshelf web client
+# Audiobookshelf web player with subtitles
 
-> This is a fork of [audiobookshelf/audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react). The `subtitles` branch starts at v1.1.0 and adds:
->
-> - **Subtitles that follow the audiobook**, in one or two languages: all lines in the full player, one line on the small player, or a separate window (Alt + P). See [docs/subtitles.md](docs/subtitles.md).
-> - **A small Windows program** that shows the player in its own window and keeps the subtitle window on top. See [windows-app](windows-app/README.md).
+Subtitles that follow your audiobook, in one or two languages, and a small Windows program to listen with.
+
+![The player in the Windows program, with the lines beside the cover](docs/images/windows-player.png)
+
+This is a fork of [audiobookshelf/audiobookshelf-client-react](https://github.com/audiobookshelf/audiobookshelf-client-react). The changes are on the `subtitles` branch, which starts at v1.1.0. For the iPhone, see the [iPhone app with subtitles](https://github.com/Joooooooo1011/audiobookshelf-app/tree/subtitles).
+
+## What it adds
+
+**All lines beside the cover.** The current line is bright and the list glides along with the reader. Click a line to jump there. If you scroll away, the list comes back once it has been still for 2 seconds.
+
+**One line on the small player**, so you can read along while you browse your library.
+
+![The library in the Windows program, with the current line above the small player](docs/images/windows-library.png)
+
+**A separate subtitle window** that stays on top of other programs. It shows the current line or all lines. The player controls appear when you move the mouse.
+
+![The subtitle window with one line](docs/images/windows-subtitles-line.png)
+
+![The subtitle window with all lines](docs/images/windows-subtitles-list.png)
+
+**First language, second language or both**, with one click.
+
+**A Windows program** that starts and stops the server on your PC together with the player. While the subtitle window is open, the player window is hidden.
+
+The pictures show the Windows program with a made-up book.
+
+## Shortcuts
+
+| In the player | |
+| --- | --- |
+| Alt + P | Open or close the subtitle window |
+| F | Full screen, in the subtitle window |
+
+| In every program, while the Windows program is open | |
+| --- | --- |
+| Ctrl + Alt + K | Play or pause |
+| Ctrl + Alt + J / L | Jump back / forward |
+| Ctrl + Alt + P | Open or close the subtitle window |
+
+## Get started
+
+1. Build the web client and let your server use it, as described under [Testing a production build](#testing-a-production-build).
+2. Add a subtitle file for each book. No subtitle files are included. The format is in [docs/subtitles.md](docs/subtitles.md).
+3. On Windows, you can also build the [Windows program](windows-app/README.md).
+
+The subtitle player is in use with the released v1.1.0 client. A complete build of this branch from source has not been tested yet.
+
+---
+
+## The original web client
 
 The web client for [Audiobookshelf](https://github.com/advplyr/audiobookshelf), built with Next.js.
 

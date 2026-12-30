@@ -2,6 +2,8 @@
 
 Shows the web player in its own window, using the WebView2 runtime that is part of Windows 11.
 
+![The player window](../docs/images/windows-player.png)
+
 - The subtitle window has no title bar, can stay on top of other windows and goes full screen without a border.
 - The player window is hidden while the subtitle window is open, and comes back when it closes.
 - The Audiobookshelf server on the same PC starts and stops together with the program. A server that is already running is used and left running.
